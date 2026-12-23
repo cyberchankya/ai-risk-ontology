@@ -36,6 +36,12 @@
   #query-description{margin-bottom:10px;padding:10px 12px;background:rgba(124,92,255,.08);border:1px solid rgba(124,92,255,.2);border-radius:8px;font-size:13px;color:var(--muted)}
   .query-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   .query-bar label{font-weight:700;font-size:13px;color:var(--muted)}
+
+  .learn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+  .learn-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .learn-card h3{margin:0 0 6px;font-size:1rem}
+  .learn-card p{margin:0 0 10px;font-size:12px;color:var(--muted)}
+  .btn-sm{padding:6px 12px;font-size:12px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -83,6 +89,37 @@
   </div>
 
   <div id="output"></div>
+  <div class="card" id="learn">
+    <h2 style="margin-top:0">Five questions the graph answers - try them yourself</h2>
+    <div class="learn-grid">
+      <div class="learn-card">
+        <h3>1. Coverage</h3>
+        <p>OWASP LLM risks with controls and evidence</p>
+        <button class="btn btn-primary btn-sm" onclick="tryLearn('coverage')">Try it</button>
+      </div>
+      <div class="learn-card">
+        <h3>2. Gaps</h3>
+        <p>OWASP LLM risks with no controls</p>
+        <button class="btn btn-primary btn-sm" onclick="tryLearn('gaps')">Try it</button>
+      </div>
+      <div class="learn-card">
+        <h3>3. Finding F1 trace</h3>
+        <p>finding - risk - controls - obligations</p>
+        <button class="btn btn-primary btn-sm" onclick="tryLearn('finding')">Try it</button>
+      </div>
+      <div class="learn-card">
+        <h3>4. Board summary</h3>
+        <p>Totals for risks, controls, evidence, obligations</p>
+        <button class="btn btn-primary btn-sm" onclick="tryLearn('board')">Try it</button>
+      </div>
+      <div class="learn-card">
+        <h3>5. Evidence-backed controls</h3>
+        <p>Which controls have proof behind them</p>
+        <button class="btn btn-primary btn-sm" onclick="tryLearn('evidence')">Try it</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script src="https://unpkg.com/n3/browser/n3.min.js"></script>
@@ -253,6 +290,13 @@ function displayVal(b, k) {
   if (!t) return "";
   if (t.termType === "NamedNode") return short(t.value);
   return t.value;
+}
+
+
+function tryLearn(key) {
+  document.getElementById("query-select").value = key;
+  onSelectChange();
+  runSelected();
 }
 
 function onSelectChange() {
