@@ -1,0 +1,13 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix nist: <https://www.nist.gov/ai-rmf/> .
+
+nist:GOVERN a aro:Framework ; rdfs:label "NIST AI RMF: GOVERN" .
+nist:MAP a aro:Framework ; rdfs:label "NIST AI RMF: MAP" .
+nist:MEASURE a aro:Framework ; rdfs:label "NIST AI RMF: MEASURE" .
+nist:MANAGE a aro:Framework ; rdfs:label "NIST AI RMF: MANAGE" .
+
+nist:GOVERN-1.2 a aro:Obligation ; rdfs:label "Accountability structures for AI risk" .
+nist:MAP-2.3 a aro:Obligation ; rdfs:label "Document AI capabilities and limitations" .
+nist:MEASURE-2.5 a aro:Obligation ; rdfs:label "Track and evaluate AI risks" .
+nist:MANAGE-2.2 a aro:Obligation ; rdfs:label "Plan and implement risk response" .

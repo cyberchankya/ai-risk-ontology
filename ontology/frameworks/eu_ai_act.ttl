@@ -1,0 +1,7 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix euai: <https://artificialintelligenceact.eu/article/> .
+
+euai:Art.10 a aro:Obligation ; rdfs:label "Data and data governance" .
+euai:Art.14 a aro:Obligation ; rdfs:label "Human oversight" .
+euai:Art.15 a aro:Obligation ; rdfs:label "Accuracy, robustness, cybersecurity" .

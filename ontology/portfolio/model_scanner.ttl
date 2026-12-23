@@ -1,0 +1,23 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owasp: <https://owasp.org/llm-top-10/> .
+@prefix atlas: <https://atlas.mitre.org/techniques/> .
+@prefix scan: <https://cyberchankya.github.io/ai-risk-ontology#portfolio/model-supply-chain-scanner/> .
+
+scan:StaticWalker a aro:Control ;
+    rdfs:label "Zero-execution pickle bytecode walker" ;
+    aro:mitigates owasp:LLM03 , atlas:AML.T0010 .
+
+scan:SafetensorsPreference a aro:Control ;
+    rdfs:label "Prefer safetensors over pickle" ;
+    aro:mitigates owasp:LLM03 , atlas:AML.T0010 .
+
+scan:Evidence1240 a aro:Evidence ;
+    rdfs:label "1240 Hugging Face artifacts scanned" ;
+    aro:supports scan:StaticWalker , scan:SafetensorsPreference ;
+    aro:metric "37 critical, 214 unsafe opcodes, 1.8% FP" .
+
+scan:F1 a aro:Finding ;
+    rdfs:label "GLOBAL os.system at 0x0002" ;
+    aro:implies owasp:LLM03 , atlas:AML.T0010 ;
+    aro:severity "CRITICAL" .

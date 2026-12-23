@@ -1,0 +1,25 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owasp: <https://owasp.org/llm-top-10/> .
+@prefix sbx: <https://cyberchankya.github.io/ai-risk-ontology#portfolio/agent-sandbox/> .
+
+sbx:CapabilityToken a aro:Control ;
+    rdfs:label "Short-lived single-action capability token" ;
+    aro:mitigates owasp:LLM06 .
+
+sbx:PathCanonicalizer a aro:Control ;
+    rdfs:label "realpath /workspace chroot" ;
+    aro:mitigates owasp:LLM06 .
+
+sbx:EgressDLP a aro:Control ;
+    rdfs:label "Egress allowlist plus secret-entropy DLP" ;
+    aro:mitigates owasp:LLM06 , owasp:LLM02 .
+
+sbx:HumanApproval a aro:Control ;
+    rdfs:label "Cryptographic approval for destructive writes" ;
+    aro:mitigates owasp:LLM06 .
+
+sbx:Evidence42 a aro:Evidence ;
+    rdfs:label "42-attempt red-team escalation suite" ;
+    aro:supports sbx:CapabilityToken , sbx:PathCanonicalizer , sbx:EgressDLP , sbx:HumanApproval ;
+    aro:metric "42/42 blocked, 0 escapes, 118/118 legitimate allowed, 1860 audit events" .

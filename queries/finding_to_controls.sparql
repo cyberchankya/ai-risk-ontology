@@ -1,0 +1,11 @@
+PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?finding ?risk ?riskLabel ?control ?controlLabel ?obligation ?obligationLabel
+WHERE {
+  ?finding a aro:Finding .
+  ?finding aro:implies ?risk .
+  OPTIONAL { ?risk rdfs:label ?riskLabel }
+  OPTIONAL { ?control aro:mitigates ?risk . OPTIONAL { ?control rdfs:label ?controlLabel } }
+  OPTIONAL { ?risk aro:triggers ?obligation . OPTIONAL { ?obligation rdfs:label ?obligationLabel } }
+}

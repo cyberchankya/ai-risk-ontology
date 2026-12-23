@@ -1,0 +1,15 @@
+PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?risk ?label
+       (COUNT(DISTINCT ?control) AS ?controls)
+       (COUNT(DISTINCT ?ev) AS ?evidence)
+WHERE {
+  ?risk a aro:Risk .
+  OPTIONAL { ?risk rdfs:label ?label }
+  OPTIONAL { ?control aro:mitigates ?risk }
+  OPTIONAL { ?ev aro:supports ?control }
+  FILTER(STRSTARTS(STR(?risk), "https://owasp.org/llm-top-10/"))
+}
+GROUP BY ?risk ?label
+ORDER BY DESC(?controls) ?label

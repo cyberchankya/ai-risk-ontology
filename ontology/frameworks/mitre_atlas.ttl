@@ -1,0 +1,9 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix atlas: <https://atlas.mitre.org/techniques/> .
+
+atlas:AML.T0010 a aro:Risk ; rdfs:label "ML Supply Chain Compromise" .
+atlas:AML.T0043 a aro:Risk ; rdfs:label "Craft Adversarial Data" .
+atlas:AML.T0047 a aro:Risk ; rdfs:label "ML-Enabled Product or Service" .
+atlas:AML.T0051 a aro:Risk ; rdfs:label "LLM Prompt Injection" .
+atlas:AML.T0054 a aro:Risk ; rdfs:label "LLM Jailbreak" .

@@ -1,0 +1,7 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix iso: <https://www.iso.org/standard/42001> .
+
+iso:A.6.2.6 a aro:Obligation ; rdfs:label "AI system risk assessment" .
+iso:A.7.4 a aro:Obligation ; rdfs:label "Data quality for AI systems" .
+iso:A.8.2 a aro:Obligation ; rdfs:label "AI system security" .

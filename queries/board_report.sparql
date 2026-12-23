@@ -1,0 +1,13 @@
+PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+
+SELECT
+  (COUNT(DISTINCT ?risk) AS ?totalRisks)
+  (COUNT(DISTINCT ?control) AS ?totalControls)
+  (COUNT(DISTINCT ?evidence) AS ?totalEvidence)
+  (COUNT(DISTINCT ?obligation) AS ?totalObligations)
+WHERE {
+  { ?risk a aro:Risk }
+  UNION { ?control a aro:Control }
+  UNION { ?evidence a aro:Evidence }
+  UNION { ?obligation a aro:Obligation }
+}
