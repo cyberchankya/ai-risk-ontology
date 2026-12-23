@@ -30,4 +30,4 @@ lab:Canonicalizer a aro:Control ;
 lab:Evidence412 a aro:Evidence ;
     rdfs:label "412-prompt adversarial suite" ;
     aro:supports lab:Canonicalizer ;
-    aro:metric "87% → 6% ASR" .
+    aro:metric "ASR 87% to 6%" .
