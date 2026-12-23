@@ -11,11 +11,10 @@
   h1{font-size:2rem;letter-spacing:-.03em;margin:0 0 8px}
   .sub{color:var(--muted);margin:0 0 24px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;transition:.18s}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;transition:.18s;font-family:inherit}
   .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
   .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--border);color:var(--text)}
   .btn-ghost:hover{background:rgba(255,255,255,.1)}
-  .row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
   table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:14px}
   th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
   th{background:rgba(255,255,255,.05);font-weight:700}
@@ -28,10 +27,15 @@
   .stat b{display:block;font-size:1.6rem;background:linear-gradient(135deg,#a78bfa,#ff7ac0);-webkit-background-clip:text;background-clip:text;color:transparent}
   .stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
   .error{color:#ffb8c4;background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);border-radius:10px;padding:12px;margin-top:12px}
-  textarea{width:100%;min-height:110px;background:#0d0f17;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:ui-monospace,monospace;font-size:12px;padding:10px;box-sizing:border-box}
+  textarea{width:100%;min-height:110px;background:#0d0f17;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:ui-monospace,monospace;font-size:12px;padding:10px;box-sizing:border-box;margin-top:8px}
   .muted{color:var(--muted);font-size:13px}
   .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
   a{color:#a78bfa}
+  select{flex:1;min-width:280px;padding:9px 12px;border-radius:10px;background:#0d0f17;border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:14px;outline:none;cursor:pointer}
+  select:focus{border-color:rgba(124,92,255,.75);box-shadow:0 0 0 3px rgba(124,92,255,.16)}
+  #query-description{margin-bottom:10px;padding:10px 12px;background:rgba(124,92,255,.08);border:1px solid rgba(124,92,255,.2);border-radius:8px;font-size:13px;color:var(--muted)}
+  .query-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .query-bar label{font-weight:700;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -49,17 +53,32 @@
       Loaded graph: <strong id="triple-count">...</strong> triples.
       Query engine: <strong>Comunica</strong> (client-side). Data: <strong>N3.js</strong>.
     </p>
-    <div class="row">
-      <button class="btn btn-primary" onclick="run('coverage')">Coverage by framework</button>
-      <button class="btn btn-ghost" onclick="run('gaps')">Gap analysis</button>
-      <button class="btn btn-ghost" onclick="run('finding')">Finding F1 to controls</button>
-      <button class="btn btn-ghost" onclick="run('board')">Board report</button>
+
+    <div class="query-bar">
+      <label for="query-select">Sample query:</label>
+      <select id="query-select" onchange="onSelectChange()">
+        <option value="coverage">1. Coverage by framework - OWASP LLM risks with controls and evidence</option>
+        <option value="gaps">2. Gap analysis - OWASP LLM risks with no controls</option>
+        <option value="finding">3. Finding F1 trace - risk, controls, obligations</option>
+        <option value="board">4. Board summary - totals for risks, controls, evidence, obligations</option>
+        <option value="allrisks">5. All risks - every OWASP and ATLAS risk in the graph</option>
+        <option value="llm01controls">6. Controls for LLM01 - drill into Prompt Injection</option>
+        <option value="evidence">7. Evidence-backed controls - which controls have proof</option>
+        <option value="llm01obligations">8. Obligations triggered by LLM01</option>
+        <option value="atlas">9. ATLAS technique coverage - via OWASP mapping</option>
+        <option value="crosswalk">10. Cross-framework mappings - OWASP to ATLAS</option>
+        <option value="custom">11. Own entry - write your own SPARQL query</option>
+      </select>
+      <button class="btn btn-primary" onclick="runSelected()">Run query</button>
     </div>
-    <details style="margin-top:8px">
-      <summary class="muted" style="cursor:pointer">Run a custom SPARQL query</summary>
+
+    <div id="query-description"></div>
+
+    <div id="custom-wrap" hidden>
       <textarea id="custom-query" placeholder="SELECT ?s WHERE { ?s ?p ?o } LIMIT 10"></textarea>
       <button class="btn btn-ghost" style="margin-top:8px" onclick="runCustom()">Run custom query</button>
-    </details>
+    </div>
+
     <div id="status" class="muted" style="margin-top:10px"></div>
   </div>
 
@@ -101,7 +120,9 @@ async function loadStore() {
 }
 
 const QUERIES = {
-  coverage: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+  coverage: {
+    desc: "Every OWASP LLM Top 10 risk with count of mitigating controls and evidence records. This is the headline coverage number (7/10).",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?risk ?label (COUNT(DISTINCT ?control) AS ?controls) (COUNT(DISTINCT ?ev) AS ?evidence)
 WHERE {
@@ -112,9 +133,11 @@ WHERE {
   FILTER(STRSTARTS(STR(?risk), "https://owasp.org/llm-top-10/"))
 }
 GROUP BY ?risk ?label
-ORDER BY DESC(?controls) ?label`,
-
-  gaps: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+ORDER BY DESC(?controls) ?label`
+  },
+  gaps: {
+    desc: "OWASP LLM risks with no modelled control. The uncovered categories (LLM04, LLM09, LLM10).",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?risk ?label
 WHERE {
@@ -123,9 +146,11 @@ WHERE {
   FILTER(STRSTARTS(STR(?risk), "https://owasp.org/llm-top-10/"))
   FILTER NOT EXISTS { ?control aro:mitigates ?risk }
 }
-ORDER BY ?label`,
-
-  finding: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+ORDER BY ?label`
+  },
+  finding: {
+    desc: "Trace finding F1 (GLOBAL os.system at 0x0002) through the graph: which risk it implies, which controls mitigate that risk, which obligations are activated.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?risk ?riskLabel ?control ?controlLabel ?obligation ?obligationLabel
 WHERE {
@@ -134,9 +159,11 @@ WHERE {
   OPTIONAL { ?risk rdfs:label ?riskLabel }
   OPTIONAL { ?control aro:mitigates ?risk . OPTIONAL { ?control rdfs:label ?controlLabel } }
   OPTIONAL { ?risk aro:triggers ?obligation . OPTIONAL { ?obligation rdfs:label ?obligationLabel } }
-}`,
-
-  board: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+}`
+  },
+  board: {
+    desc: "Board-level summary. Counts every risk, control, evidence record, and obligation in the graph. Generated from the data, not hand-written.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
 SELECT
   (COUNT(DISTINCT ?risk) AS ?totalRisks)
   (COUNT(DISTINCT ?control) AS ?totalControls)
@@ -146,6 +173,69 @@ WHERE {
   { ?risk a aro:Risk } UNION { ?control a aro:Control }
   UNION { ?evidence a aro:Evidence } UNION { ?obligation a aro:Obligation }
 }`
+  },
+  allrisks: {
+    desc: "Flat list of every risk in the graph - 10 OWASP + 5 ATLAS - with labels. Useful for verification and for the risk register.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?risk ?label WHERE {
+  ?risk a aro:Risk .
+  OPTIONAL { ?risk rdfs:label ?label }
+} ORDER BY ?label`
+  },
+  llm01controls: {
+    desc: "All controls that mitigate LLM01 (Prompt Injection). Shows the depth of coverage on the highest-priority OWASP risk.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?control ?label WHERE {
+  ?control aro:mitigates <https://owasp.org/llm-top-10/LLM01> .
+  OPTIONAL { ?control rdfs:label ?label }
+} ORDER BY ?label`
+  },
+  evidence: {
+    desc: "Which controls have at least one evidence record. Every row is a control with a lab test behind it. Unproven controls stay out.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?evidence ?evidenceLabel ?metric ?control ?controlLabel WHERE {
+  ?evidence a aro:Evidence .
+  ?evidence aro:supports ?control .
+  OPTIONAL { ?evidence rdfs:label ?evidenceLabel }
+  OPTIONAL { ?evidence aro:metric ?metric }
+  OPTIONAL { ?control rdfs:label ?controlLabel }
+} ORDER BY ?evidenceLabel ?controlLabel`
+  },
+  llm01obligations: {
+    desc: "Obligations (NIST, ISO, EU AI Act) triggered by LLM01. Shows how one risk activates multiple compliance requirements.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?obligation ?label WHERE {
+  <https://owasp.org/llm-top-10/LLM01> aro:triggers ?obligation .
+  OPTIONAL { ?obligation rdfs:label ?label }
+} ORDER BY ?label`
+  },
+  atlas: {
+    desc: "ATLAS techniques mapped from OWASP LLM risks, with count of mitigating controls. Shows cross-framework coverage.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?atlasRisk ?atlasLabel ?owaspRisk ?owaspLabel (COUNT(DISTINCT ?control) AS ?controls) WHERE {
+  ?owaspRisk aro:mapsTo ?atlasRisk .
+  ?atlasRisk a aro:Risk .
+  ?owaspRisk a aro:Risk .
+  OPTIONAL { ?atlasRisk rdfs:label ?atlasLabel }
+  OPTIONAL { ?owaspRisk rdfs:label ?owaspLabel }
+  OPTIONAL { ?control aro:mitigates ?owaspRisk }
+} GROUP BY ?atlasRisk ?atlasLabel ?owaspRisk ?owaspLabel ORDER BY DESC(?controls) ?atlasLabel`
+  },
+  crosswalk: {
+    desc: "OWASP risk to ATLAS technique mappings. Shows how one scanner finding can map to multiple threat taxonomies.",
+    sparql: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?owaspRisk ?owaspLabel ?atlasRisk ?atlasLabel WHERE {
+  ?owaspRisk aro:mapsTo ?atlasRisk .
+  OPTIONAL { ?owaspRisk rdfs:label ?owaspLabel }
+  OPTIONAL { ?atlasRisk rdfs:label ?atlasLabel }
+} ORDER BY ?owaspLabel ?atlasLabel`
+  }
 };
 
 function short(uri) {
@@ -158,6 +248,32 @@ function val(b, k) {
   return t ? t.value : "";
 }
 
+function displayVal(b, k) {
+  const t = b.get ? b.get(k) : null;
+  if (!t) return "";
+  if (t.termType === "NamedNode") return short(t.value);
+  return t.value;
+}
+
+function onSelectChange() {
+  const v = document.getElementById("query-select").value;
+  const descEl = document.getElementById("query-description");
+  const customWrap = document.getElementById("custom-wrap");
+  if (v === "custom") {
+    descEl.textContent = "Write your own SPARQL query. Classes: aro:Risk, aro:Control, aro:Evidence, aro:Obligation, aro:Framework, aro:Finding, aro:Capability. Properties: aro:mitigates, aro:supports, aro:mapsTo, aro:triggers, aro:implies, aro:violates, aro:coveredBy, aro:belongsTo. Prefix: aro: <https://cyberchankya.github.io/ai-risk-ontology#> .";
+    customWrap.hidden = false;
+  } else {
+    descEl.textContent = QUERIES[v].desc;
+    customWrap.hidden = true;
+  }
+}
+
+function runSelected() {
+  const v = document.getElementById("query-select").value;
+  if (v === "custom") return runCustom();
+  return run(v);
+}
+
 async function run(kind) {
   const status = document.getElementById("status");
   const out = document.getElementById("output");
@@ -167,7 +283,7 @@ async function run(kind) {
     if (typeof Comunica === "undefined") throw new Error("Comunica failed to load - check network");
     const s = await loadStore();
     engine = engine || new Comunica.QueryEngine();
-    const bindingsStream = await engine.queryBindings(QUERIES[kind], { sources: [s] });
+    const bindingsStream = await engine.queryBindings(QUERIES[kind].sparql, { sources: [s] });
     const rows = [];
     await new Promise((resolve, reject) => {
       bindingsStream.on("data", b => rows.push(b));
@@ -179,6 +295,7 @@ async function run(kind) {
     else if (kind === "gaps") renderGaps(rows);
     else if (kind === "finding") renderFinding(rows);
     else if (kind === "board") renderBoard(rows);
+    else renderGeneric(kind, rows);
   } catch (e) {
     status.textContent = "";
     out.innerHTML = '<div class="error">' + e.message + "</div>";
@@ -194,7 +311,7 @@ function renderCoverage(rows) {
     const c = parseInt(val(b, "controls") || "0");
     const e = parseInt(val(b, "evidence") || "0");
     if (c > 0) covered++;
-    html += "<tr><td>" + short(val(b, "risk")) + "</td><td>" + val(b, "label") + "</td><td>" + c + "</td><td>" + e + "</td>";
+    html += "<tr><td>" + displayVal(b, "risk") + "</td><td>" + displayVal(b, "label") + "</td><td>" + c + "</td><td>" + e + "</td>";
     html += '<td><span class="badge ' + (c > 0 ? "ok" : "gap") + '">' + (c > 0 ? "COVERED" : "GAP") + "</span></td></tr>";
   }
   html += "</tbody></table><p class=\"muted\">Covered: <strong>" + covered + "/" + rows.length + "</strong></p></div>";
@@ -204,7 +321,7 @@ function renderCoverage(rows) {
 function renderGaps(rows) {
   const out = document.getElementById("output");
   let html = '<div class="card"><h3 style="margin:0 0 4px">Gap analysis</h3><p class="muted">OWASP LLM risks with no modelled control.</p><ul>';
-  for (const b of rows) html += "<li><strong>" + short(val(b, "risk")) + "</strong> - " + val(b, "label") + "</li>";
+  for (const b of rows) html += "<li><strong>" + displayVal(b, "risk") + "</strong> - " + displayVal(b, "label") + "</li>";
   html += "</ul></div>";
   out.innerHTML = html;
 }
@@ -214,9 +331,9 @@ function renderFinding(rows) {
   let html = '<div class="card"><h3 style="margin:0 0 4px">Finding to controls to obligations</h3>';
   html += "<table><thead><tr><th>Risk</th><th>Control</th><th>Obligation</th></tr></thead><tbody>";
   for (const b of rows) {
-    html += "<tr><td>" + short(val(b, "risk")) + " - " + val(b, "riskLabel") + "</td>";
-    html += "<td>" + short(val(b, "control")) + " - " + val(b, "controlLabel") + "</td>";
-    html += "<td>" + short(val(b, "obligation")) + " - " + val(b, "obligationLabel") + "</td></tr>";
+    html += "<tr><td>" + displayVal(b, "risk") + " - " + displayVal(b, "riskLabel") + "</td>";
+    html += "<td>" + displayVal(b, "control") + " - " + displayVal(b, "controlLabel") + "</td>";
+    html += "<td>" + displayVal(b, "obligation") + " - " + displayVal(b, "obligationLabel") + "</td></tr>";
   }
   html += "</tbody></table></div>";
   out.innerHTML = html;
@@ -233,12 +350,37 @@ function renderBoard(rows) {
     '<p class="muted">Generated from the graph, not hand-written.</p>' +
     '<div class="board">' +
       '<div class="stat"><b>' + totalRisks + '</b><span>Risks modelled</span></div>' +
-      '<div class="stat"><b>' + totalControls + '</b><span>Controls with evidence</span></div>' +
+      '<div class="stat"><b>' + totalControls + '</b><span>Controls</span></div>' +
       '<div class="stat"><b>' + totalEvidence + '</b><span>Evidence records</span></div>' +
       '<div class="stat"><b>' + totalObligations + '</b><span>Obligations mapped</span></div>' +
     '</div>' +
-    '<p class="muted">See <a href="https://github.com/cyberchankya/ai-risk-ontology">the repo</a> for the four named gaps and the SPARQL queries behind this.</p>' +
+    '<p class="muted">See <a href="https://github.com/cyberchankya/ai-risk-ontology">the repo</a> for the named gaps and the SPARQL queries behind this.</p>' +
     '</div>';
+}
+
+function renderGeneric(kind, rows) {
+  const out = document.getElementById("output");
+  const titleMap = {
+    allrisks: "All risks across frameworks",
+    llm01controls: "Controls mitigating LLM01 (Prompt Injection)",
+    evidence: "Evidence-backed controls",
+    llm01obligations: "Obligations triggered by LLM01",
+    atlas: "ATLAS technique coverage (via OWASP mapping)",
+    crosswalk: "Cross-framework mappings (OWASP to ATLAS)"
+  };
+  const title = titleMap[kind] || "Result";
+  if (!rows.length) {
+    out.innerHTML = '<div class="card"><h3 style="margin:0 0 4px">' + title + '</h3><p class="muted">No results.</p></div>';
+    return;
+  }
+  const vars = [...rows[0].keys()].map(k => k.value);
+  let html = '<div class="card"><h3 style="margin:0 0 4px">' + title + '</h3>';
+  html += '<table><thead><tr>' + vars.map(v => '<th>' + v + '</th>').join('') + '</tr></thead><tbody>';
+  for (const b of rows) {
+    html += '<tr>' + vars.map(v => '<td>' + displayVal(b, v) + '</td>').join('') + '</tr>';
+  }
+  html += '</tbody></table></div>';
+  out.innerHTML = html;
 }
 
 async function runCustom() {
@@ -254,7 +396,7 @@ async function runCustom() {
     await new Promise((res, rej) => { bs.on("data", b => rows.push(b)); bs.on("end", res); bs.on("error", rej); });
     const vars = rows[0] ? [...rows[0].keys()].map(k => k.value) : [];
     let html = "<div class=card><table><thead><tr>" + vars.map(v => "<th>" + v + "</th>").join("") + "</tr></thead><tbody>";
-    for (const b of rows) html += "<tr>" + vars.map(v => "<td>" + val(b, v) + "</td>").join("") + "</tr>";
+    for (const b of rows) html += "<tr>" + vars.map(v => "<td>" + displayVal(b, v) + "</td>").join("") + "</tr>";
     html += "</tbody></table></div>";
     document.getElementById("output").innerHTML = html;
     document.getElementById("status").textContent = rows.length + " row(s).";
@@ -263,6 +405,7 @@ async function runCustom() {
   }
 }
 
+onSelectChange();
 loadStore().catch(e => { document.getElementById("status").textContent = e.message; });
 </script>
 </body>
