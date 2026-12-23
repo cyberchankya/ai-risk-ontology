@@ -1,13 +1,12 @@
+# NOTE: The original UNION+COUNT query returns 0 in Comunica.
+# For the live playground, the JS runs 4 separate queries - see runBoardFixed in docs/index.html.
+
 PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
 
-SELECT
-  (COUNT(DISTINCT ?risk) AS ?totalRisks)
-  (COUNT(DISTINCT ?control) AS ?totalControls)
-  (COUNT(DISTINCT ?evidence) AS ?totalEvidence)
-  (COUNT(DISTINCT ?obligation) AS ?totalObligations)
+SELECT ?totalRisks ?totalControls ?totalEvidence ?totalObligations
 WHERE {
-  { ?risk a aro:Risk }
-  UNION { ?control a aro:Control }
-  UNION { ?evidence a aro:Evidence }
-  UNION { ?obligation a aro:Obligation }
+  { SELECT (COUNT(DISTINCT ?r) AS ?totalRisks) WHERE { ?r a aro:Risk } }
+  { SELECT (COUNT(DISTINCT ?c) AS ?totalControls) WHERE { ?c a aro:Control } }
+  { SELECT (COUNT(DISTINCT ?e) AS ?totalEvidence) WHERE { ?e a aro:Evidence } }
+  { SELECT (COUNT(DISTINCT ?o) AS ?totalObligations) WHERE { ?o a aro:Obligation } }
 }

@@ -319,6 +319,7 @@ function runSelected() {
 }
 
 async function run(kind) {
+  if (kind === 'board') { return runBoardFixed(); }
   const status = document.getElementById("status");
   const out = document.getElementById("output");
   status.textContent = "Running query...";
@@ -381,6 +382,47 @@ function renderFinding(rows) {
   }
   html += "</tbody></table></div>";
   out.innerHTML = html;
+}
+
+async function runBoardFixed() {
+  const status = document.getElementById("status");
+  const out = document.getElementById("output");
+  status.textContent = "Running board queries (4 independent counts)...";
+  out.innerHTML = "";
+  try {
+    const s = await loadStore();
+    engine = engine || new Comunica.QueryEngine();
+
+    async function countOf(iri) {
+      const q = "PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#> SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE { ?x a " + iri + " }";
+      const bs = await engine.queryBindings(q, { sources: [s] });
+      const rows = [];
+      await new Promise((res, rej) => { bs.on("data", b => rows.push(b)); bs.on("end", res); bs.on("error", rej); });
+      if (!rows.length) return 0;
+      const t = rows[0].get("n");
+      return t ? parseInt(t.value) || 0 : 0;
+    }
+
+    const totalRisks = await countOf("aro:Risk");
+    const totalControls = await countOf("aro:Control");
+    const totalEvidence = await countOf("aro:Evidence");
+    const totalObligations = await countOf("aro:Obligation");
+
+    out.innerHTML = '<div class="card"><h3 style="margin:0 0 4px">Board summary</h3>' +
+      '<p class="muted">Generated from the graph, not hand-written.</p>' +
+      '<div class="board">' +
+        '<div class="stat"><b>' + totalRisks + '</b><span>Risks modelled</span></div>' +
+        '<div class="stat"><b>' + totalControls + '</b><span>Controls</span></div>' +
+        '<div class="stat"><b>' + totalEvidence + '</b><span>Evidence records</span></div>' +
+        '<div class="stat"><b>' + totalObligations + '</b><span>Obligations mapped</span></div>' +
+      '</div>' +
+      '<p class="muted">See <a href="https://github.com/cyberchankya/ai-risk-ontology">the repo</a> for the named gaps and the SPARQL queries behind this.</p>' +
+      '</div>';
+    status.textContent = "Done - 4 queries executed.";
+  } catch (e) {
+    out.innerHTML = '<div class="error">' + e.message + "</div>";
+    status.textContent = "";
+  }
 }
 
 function renderBoard(rows) {
