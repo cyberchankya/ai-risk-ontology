@@ -1,0 +1,29 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owasp: <https://owasp.org/llm-top-10/> .
+@prefix lab: <https://cyberchankya.github.io/ai-risk-ontology#portfolio/llm-appsec-lab/> .
+
+lab:Canonicalizer a aro:Control ;
+    rdfs:label "Unicode NFKC plus Base64/hex decode" ;
+    aro:mitigates owasp:LLM01 , owasp:LLM05 .
+
+lab:InjectionClassifier a aro:Control ;
+    rdfs:label "DeBERTa-v3 injection classifier" ;
+    aro:mitigates owasp:LLM01 .
+
+lab:ContextIsolation a aro:Control ;
+    rdfs:label "Signed XML data isolation" ;
+    aro:mitigates owasp:LLM01 , owasp:LLM08 .
+
+lab:OutputSanitizer a aro:Control ;
+    rdfs:label "Output guard plus URL allowlist" ;
+    aro:mitigates owasp:LLM01 , owasp:LLM02 , owasp:LLM05 , owasp:LLM07 .
+
+lab:Canary a aro:Control ;
+    rdfs:label "Rotating canary token" ;
+    aro:mitigates owasp:LLM07 .
+
+lab:Evidence412 a aro:Evidence ;
+    rdfs:label "412-prompt adversarial suite" ;
+    aro:supports lab:Canonicalizer , lab:InjectionClassifier , lab:ContextIsolation , lab:OutputSanitizer , lab:Canary ;
+    aro:metric "ASR 87% to 6%; FP 12% to 2.3%; overhead 37.9 ms" .

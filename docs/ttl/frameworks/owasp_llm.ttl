@@ -1,0 +1,40 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owasp: <https://owasp.org/llm-top-10/> .
+@prefix atlas: <https://atlas.mitre.org/techniques/> .
+@prefix nist: <https://www.nist.gov/ai-rmf/> .
+@prefix iso: <https://www.iso.org/standard/42001> .
+@prefix euai: <https://artificialintelligenceact.eu/article/> .
+
+owasp:LLM01 a aro:Risk ; rdfs:label "Prompt Injection" ;
+    aro:mapsTo atlas:AML.T0051 ;
+    aro:triggers nist:MEASURE-2.5 , iso:A.6.2.6 , euai:Art.15 .
+
+owasp:LLM02 a aro:Risk ; rdfs:label "Sensitive Information Disclosure" ;
+    aro:triggers euai:Art.10 , iso:A.7.4 .
+
+owasp:LLM03 a aro:Risk ; rdfs:label "Supply Chain" ;
+    aro:mapsTo atlas:AML.T0010 ;
+    aro:triggers nist:MAP-2.3 , iso:A.6.2.6 , euai:Art.10 .
+
+owasp:LLM04 a aro:Risk ; rdfs:label "Data and Model Poisoning" ;
+    aro:mapsTo atlas:AML.T0043 ;
+    aro:triggers nist:MAP-2.3 , iso:A.7.4 .
+
+owasp:LLM05 a aro:Risk ; rdfs:label "Improper Output Handling" ;
+    aro:triggers euai:Art.15 .
+
+owasp:LLM06 a aro:Risk ; rdfs:label "Excessive Agency" ;
+    aro:triggers nist:GOVERN-1.2 , euai:Art.14 .
+
+owasp:LLM07 a aro:Risk ; rdfs:label "System Prompt Leakage" ;
+    aro:triggers nist:MEASURE-2.5 .
+
+owasp:LLM08 a aro:Risk ; rdfs:label "Vector and Embedding Weaknesses" ;
+    aro:triggers iso:A.7.4 .
+
+owasp:LLM09 a aro:Risk ; rdfs:label "Misinformation" ;
+    aro:triggers nist:MEASURE-2.5 , euai:Art.15 .
+
+owasp:LLM10 a aro:Risk ; rdfs:label "Unbounded Consumption" ;
+    aro:triggers nist:MANAGE-2.2 .

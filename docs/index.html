@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Risk Ontology - Interactive Playground</title>
+<style>
+  :root{--bg:#0a0b10;--card:rgba(255,255,255,.04);--border:rgba(255,255,255,.09);--text:#e7e9f3;--muted:#9aa0b8;--accent:#7c5cff;--accent2:#ff4d9d;--ok:#3ddc97;--danger:#ff4d6d}
+  body{margin:0;font-family:ui-sans-serif,system-ui,sans-serif;background:radial-gradient(900px 500px at 8% -10%,rgba(124,92,255,.2),transparent 60%),var(--bg);color:var(--text);line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:2rem;letter-spacing:-.03em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;transition:.18s}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--border);color:var(--text)}
+  .btn-ghost:hover{background:rgba(255,255,255,.1)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:14px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:rgba(255,255,255,.05);font-weight:700}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em}
+  .badge.ok{background:rgba(61,220,151,.15);color:#7ef0bd;border:1px solid rgba(61,220,151,.3)}
+  .badge.gap{background:rgba(255,77,109,.12);color:#ffb8c4;border:1px solid rgba(255,77,109,.4)}
+  .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+  .stat{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:1.6rem;background:linear-gradient(135deg,#a78bfa,#ff7ac0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+  .error{color:#ffb8c4;background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);border-radius:10px;padding:12px;margin-top:12px}
+  textarea{width:100%;min-height:110px;background:#0d0f17;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:ui-monospace,monospace;font-size:12px;padding:10px;box-sizing:border-box}
+  .muted{color:var(--muted);font-size:13px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  a{color:#a78bfa}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>AI Risk Ontology</h1>
+      <p class="sub">OWASP LLM Top 10 - MITRE ATLAS - NIST AI RMF - ISO 42001 - EU AI Act, queried in your browser.</p>
+    </div>
+    <a class="btn btn-ghost" href="https://cyberchankya.github.io/">Back to portfolio</a>
+  </div>
+
+  <div class="card">
+    <p class="muted" style="margin:0 0 10px">
+      Loaded graph: <strong id="triple-count">...</strong> triples.
+      Query engine: <strong>Comunica</strong> (client-side). Data: <strong>N3.js</strong>.
+    </p>
+    <div class="row">
+      <button class="btn btn-primary" onclick="run('coverage')">Coverage by framework</button>
+      <button class="btn btn-ghost" onclick="run('gaps')">Gap analysis</button>
+      <button class="btn btn-ghost" onclick="run('finding')">Finding F1 to controls</button>
+      <button class="btn btn-ghost" onclick="run('board')">Board report</button>
+    </div>
+    <details style="margin-top:8px">
+      <summary class="muted" style="cursor:pointer">Run a custom SPARQL query</summary>
+      <textarea id="custom-query" placeholder="SELECT ?s WHERE { ?s ?p ?o } LIMIT 10"></textarea>
+      <button class="btn btn-ghost" style="margin-top:8px" onclick="runCustom()">Run custom query</button>
+    </details>
+    <div id="status" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div id="output"></div>
+</div>
+
+<script src="https://unpkg.com/n3/browser/n3.min.js"></script>
+<script src="https://rdf.js.org/comunica-browser/versions/v4.2.0/engines/query-sparql/comunica-browser.js"></script>
+<script>
+const FILES = [
+  "ttl/core.ttl",
+  "ttl/frameworks/owasp_llm.ttl",
+  "ttl/frameworks/mitre_atlas.ttl",
+  "ttl/frameworks/nist_ai_rmf.ttl",
+  "ttl/frameworks/iso_42001.ttl",
+  "ttl/frameworks/eu_ai_act.ttl",
+  "ttl/portfolio/llm_appsec_lab.ttl",
+  "ttl/portfolio/model_scanner.ttl",
+  "ttl/portfolio/agent_sandbox.ttl"
+];
+
+let store = null;
+let engine = null;
+
+async function loadStore() {
+  if (store) return store;
+  if (typeof N3 === "undefined") throw new Error("N3.js failed to load - check network");
+  const s = new N3.Store();
+  const parser = new N3.Parser();
+  for (const f of FILES) {
+    const res = await fetch(f);
+    if (!res.ok) throw new Error("Fetch failed: " + f + " (" + res.status + ")");
+    const text = await res.text();
+    parser.parse(text).forEach(q => s.addQuad(q));
+  }
+  store = s;
+  document.getElementById("triple-count").textContent = s.size;
+  return s;
+}
+
+const QUERIES = {
+  coverage: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?risk ?label (COUNT(DISTINCT ?control) AS ?controls) (COUNT(DISTINCT ?ev) AS ?evidence)
+WHERE {
+  ?risk a aro:Risk .
+  OPTIONAL { ?risk rdfs:label ?label }
+  OPTIONAL { ?control aro:mitigates ?risk }
+  OPTIONAL { ?ev aro:supports ?control }
+  FILTER(STRSTARTS(STR(?risk), "https://owasp.org/llm-top-10/"))
+}
+GROUP BY ?risk ?label
+ORDER BY DESC(?controls) ?label`,
+
+  gaps: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?risk ?label
+WHERE {
+  ?risk a aro:Risk .
+  OPTIONAL { ?risk rdfs:label ?label }
+  FILTER(STRSTARTS(STR(?risk), "https://owasp.org/llm-top-10/"))
+  FILTER NOT EXISTS { ?control aro:mitigates ?risk }
+}
+ORDER BY ?label`,
+
+  finding: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?risk ?riskLabel ?control ?controlLabel ?obligation ?obligationLabel
+WHERE {
+  ?finding a aro:Finding .
+  ?finding aro:implies ?risk .
+  OPTIONAL { ?risk rdfs:label ?riskLabel }
+  OPTIONAL { ?control aro:mitigates ?risk . OPTIONAL { ?control rdfs:label ?controlLabel } }
+  OPTIONAL { ?risk aro:triggers ?obligation . OPTIONAL { ?obligation rdfs:label ?obligationLabel } }
+}`,
+
+  board: `PREFIX aro: <https://cyberchankya.github.io/ai-risk-ontology#>
+SELECT
+  (COUNT(DISTINCT ?risk) AS ?totalRisks)
+  (COUNT(DISTINCT ?control) AS ?totalControls)
+  (COUNT(DISTINCT ?evidence) AS ?totalEvidence)
+  (COUNT(DISTINCT ?obligation) AS ?totalObligations)
+WHERE {
+  { ?risk a aro:Risk } UNION { ?control a aro:Control }
+  UNION { ?evidence a aro:Evidence } UNION { ?obligation a aro:Obligation }
+}`
+};
+
+function short(uri) {
+  if (!uri) return "";
+  return String(uri).split(/[\/#]/).pop();
+}
+
+function val(b, k) {
+  const t = b.get ? b.get(k) : null;
+  return t ? t.value : "";
+}
+
+async function run(kind) {
+  const status = document.getElementById("status");
+  const out = document.getElementById("output");
+  status.textContent = "Running query...";
+  out.innerHTML = "";
+  try {
+    if (typeof Comunica === "undefined") throw new Error("Comunica failed to load - check network");
+    const s = await loadStore();
+    engine = engine || new Comunica.QueryEngine();
+    const bindingsStream = await engine.queryBindings(QUERIES[kind], { sources: [s] });
+    const rows = [];
+    await new Promise((resolve, reject) => {
+      bindingsStream.on("data", b => rows.push(b));
+      bindingsStream.on("end", resolve);
+      bindingsStream.on("error", reject);
+    });
+    status.textContent = rows.length + " row(s).";
+    if (kind === "coverage") renderCoverage(rows);
+    else if (kind === "gaps") renderGaps(rows);
+    else if (kind === "finding") renderFinding(rows);
+    else if (kind === "board") renderBoard(rows);
+  } catch (e) {
+    status.textContent = "";
+    out.innerHTML = '<div class="error">' + e.message + "</div>";
+  }
+}
+
+function renderCoverage(rows) {
+  const out = document.getElementById("output");
+  let covered = 0;
+  let html = '<div class="card"><h3 style="margin:0 0 4px">Coverage by framework</h3>';
+  html += "<table><thead><tr><th>Risk</th><th>Label</th><th>Controls</th><th>Evidence</th><th>Status</th></tr></thead><tbody>";
+  for (const b of rows) {
+    const c = parseInt(val(b, "controls") || "0");
+    const e = parseInt(val(b, "evidence") || "0");
+    if (c > 0) covered++;
+    html += "<tr><td>" + short(val(b, "risk")) + "</td><td>" + val(b, "label") + "</td><td>" + c + "</td><td>" + e + "</td>";
+    html += '<td><span class="badge ' + (c > 0 ? "ok" : "gap") + '">' + (c > 0 ? "COVERED" : "GAP") + "</span></td></tr>";
+  }
+  html += "</tbody></table><p class=\"muted\">Covered: <strong>" + covered + "/" + rows.length + "</strong></p></div>";
+  out.innerHTML = html;
+}
+
+function renderGaps(rows) {
+  const out = document.getElementById("output");
+  let html = '<div class="card"><h3 style="margin:0 0 4px">Gap analysis</h3><p class="muted">OWASP LLM risks with no modelled control.</p><ul>';
+  for (const b of rows) html += "<li><strong>" + short(val(b, "risk")) + "</strong> - " + val(b, "label") + "</li>";
+  html += "</ul></div>";
+  out.innerHTML = html;
+}
+
+function renderFinding(rows) {
+  const out = document.getElementById("output");
+  let html = '<div class="card"><h3 style="margin:0 0 4px">Finding to controls to obligations</h3>';
+  html += "<table><thead><tr><th>Risk</th><th>Control</th><th>Obligation</th></tr></thead><tbody>";
+  for (const b of rows) {
+    html += "<tr><td>" + short(val(b, "risk")) + " - " + val(b, "riskLabel") + "</td>";
+    html += "<td>" + short(val(b, "control")) + " - " + val(b, "controlLabel") + "</td>";
+    html += "<td>" + short(val(b, "obligation")) + " - " + val(b, "obligationLabel") + "</td></tr>";
+  }
+  html += "</tbody></table></div>";
+  out.innerHTML = html;
+}
+
+function renderBoard(rows) {
+  const out = document.getElementById("output");
+  const r = rows[0];
+  const totalRisks = parseInt(val(r, "totalRisks") || "0");
+  const totalControls = parseInt(val(r, "totalControls") || "0");
+  const totalEvidence = parseInt(val(r, "totalEvidence") || "0");
+  const totalObligations = parseInt(val(r, "totalObligations") || "0");
+  out.innerHTML = '<div class="card"><h3 style="margin:0 0 4px">Board summary</h3>' +
+    '<p class="muted">Generated from the graph, not hand-written.</p>' +
+    '<div class="board">' +
+      '<div class="stat"><b>' + totalRisks + '</b><span>Risks modelled</span></div>' +
+      '<div class="stat"><b>' + totalControls + '</b><span>Controls with evidence</span></div>' +
+      '<div class="stat"><b>' + totalEvidence + '</b><span>Evidence records</span></div>' +
+      '<div class="stat"><b>' + totalObligations + '</b><span>Obligations mapped</span></div>' +
+    '</div>' +
+    '<p class="muted">See <a href="https://github.com/cyberchankya/ai-risk-ontology">the repo</a> for the four named gaps and the SPARQL queries behind this.</p>' +
+    '</div>';
+}
+
+async function runCustom() {
+  const q = document.getElementById("custom-query").value;
+  if (!q.trim()) return;
+  document.getElementById("status").textContent = "Running custom query...";
+  try {
+    if (typeof Comunica === "undefined") throw new Error("Comunica failed to load - check network");
+    const s = await loadStore();
+    engine = engine || new Comunica.QueryEngine();
+    const bs = await engine.queryBindings(q, { sources: [s] });
+    const rows = [];
+    await new Promise((res, rej) => { bs.on("data", b => rows.push(b)); bs.on("end", res); bs.on("error", rej); });
+    const vars = rows[0] ? [...rows[0].keys()].map(k => k.value) : [];
+    let html = "<div class=card><table><thead><tr>" + vars.map(v => "<th>" + v + "</th>").join("") + "</tr></thead><tbody>";
+    for (const b of rows) html += "<tr>" + vars.map(v => "<td>" + val(b, v) + "</td>").join("") + "</tr>";
+    html += "</tbody></table></div>";
+    document.getElementById("output").innerHTML = html;
+    document.getElementById("status").textContent = rows.length + " row(s).";
+  } catch (e) {
+    document.getElementById("output").innerHTML = '<div class="error">' + e.message + "</div>";
+  }
+}
+
+loadStore().catch(e => { document.getElementById("status").textContent = e.message; });
+</script>
+</body>
+</html>

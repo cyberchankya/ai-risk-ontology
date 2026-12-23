@@ -1,0 +1,33 @@
+@prefix aro: <https://cyberchankya.github.io/ai-risk-ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix owasp: <https://owasp.org/llm-top-10/> .
+@prefix atlas: <https://atlas.mitre.org/techniques/> .
+@prefix nist: <https://www.nist.gov/ai-rmf/> .
+@prefix iso: <https://www.iso.org/standard/42001> .
+@prefix euai: <https://artificialintelligenceact.eu/article/> .
+@prefix lab: <https://cyberchankya.github.io/ai-risk-ontology#portfolio/> .
+
+aro:Risk a owl:Class .
+aro:Control a owl:Class .
+aro:Evidence a owl:Class .
+aro:Obligation a owl:Class .
+
+aro:mitigates a owl:ObjectProperty ; rdfs:domain aro:Control ; rdfs:range aro:Risk .
+aro:supports a owl:ObjectProperty ; rdfs:domain aro:Evidence ; rdfs:range aro:Control .
+aro:mapsTo a owl:ObjectProperty ; rdfs:domain aro:Risk ; rdfs:range aro:Risk .
+aro:triggers a owl:ObjectProperty ; rdfs:domain aro:Risk ; rdfs:range aro:Obligation .
+
+owasp:LLM01 a aro:Risk ;
+    rdfs:label "Prompt Injection" ;
+    aro:mapsTo atlas:AML.T0051 ;
+    aro:triggers nist:MEASURE-2.5 , iso:A.6.2.6 , euai:Art.15 .
+
+lab:Canonicalizer a aro:Control ;
+    rdfs:label "Unicode + Base64 canonicalizer" ;
+    aro:mitigates owasp:LLM01 .
+
+lab:Evidence412 a aro:Evidence ;
+    rdfs:label "412-prompt adversarial suite" ;
+    aro:supports lab:Canonicalizer ;
+    aro:metric "ASR 87% to 6%" .
